@@ -305,6 +305,8 @@ export function edgeCheck(m: Match, t1: number, t2: number): { joints: number; i
     if (ta && tb) joints++;
     // an edge with the same length in both files is a fixed feature, not a joint; only flag it when it looks like one
     else if (Math.abs(la - lb) <= tol) { if (isT(la, t1) || isT(la, t2)) issues.push({ level: 'info', at, text: `Fixed ${nl(lb)} mm ${what.toLowerCase()} in ${describe(key, part)}: same in both files and equal to the ${nl(isT(la, t1) ? t1 : t2)} mm material. Fine if it isn't a joint.` }); }
+    // a joint grows with the material; an edge that shrinks only matches it by coincidence
+    else if (ta !== tb && lb < la) issues.push({ level: 'info', at, text: `${what} of ${nl(la)} mm (thin) and ${nl(lb)} mm (thick) in ${describe(key, part)}: equals the ${nl(ta ? t1 : t2)} mm material in one file, but gets smaller as the material gets thicker, so it is not a joint.` });
     else if (ta !== tb) issues.push({ level: 'warn', at, text: `${what} of ${nl(la)} mm (thin) and ${nl(lb)} mm (thick) in ${describe(key, part)}: matches the material in only one file. Probably a joint that wasn't resized.` });
   };
   for (const { a, b, pa, pb, cmds, part } of m.pairs) {
