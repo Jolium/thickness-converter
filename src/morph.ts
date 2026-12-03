@@ -10,7 +10,7 @@ export type Box = [number, number, number, number];
 type Map2 = (p: Pt) => Pt;
 
 export interface Pair { a: El; b: El; pa: Pt[]; pb: Pt[]; cmds: Cmd[]; map: Map2; part: Box }
-export interface Match { pairs: Pair[]; worst: { box: Box; key: string; dev: number }[]; errors: string[] }
+export interface Match { pairs: Pair[]; worst: { box: Box; key: string; dev: number }[]; errors: string[]; notes: string[] }
 
 const dist = (p: Pt, q: Pt) => Math.hypot(p[0] - q[0], p[1] - q[1]);
 const area = (b: Box) => (b[2] - b[0]) * (b[3] - b[1]);
@@ -241,9 +241,9 @@ function colourMap(thin: Doc, thick: Doc): Map<string, string> | string {
 
 export function match(thin: Doc, thick: Doc): Match {
   const A = group(thin.els), B = group(thick.els);
-  const used = new Set<Node>(), pairs: Pair[] = [], worst: Match['worst'] = [], errors: string[] = [];
+  const used = new Set<Node>(), pairs: Pair[] = [], worst: Match['worst'] = [], errors: string[] = [], notes: string[] = [];
   const cm = colourMap(thin, thick);
-  if (typeof cm === 'string') return { pairs, worst, errors: [cm] };
+  if (typeof cm === 'string') return { pairs, worst, errors: [cm], notes };
   const ka = (el: El) => cm.get(el.key)!;
   const order = new Map(thick.els.map((el, i) => [el, i]));
   // largest parts first: they are the least ambiguous
@@ -267,7 +267,20 @@ export function match(thin: Doc, thick: Doc): Match {
         const cost = meanDist(pa, pb, map, bound);
         return cost < Infinity ? { cost, map } : null;
       });
-      if (!al) { errors.push(`A shape inside ${describe(nb.el.key, nb.box)} is built differently in the two files.`); continue; }
+      if (!al) {
+        // drawn with different nodes: fine if it has the same size in both files (an engraving, a fixed hole), then the
+        // thick file's shape just moves with the part, so its centre follows the same blend as every other point
+        const sa = outlineBox(ka, map), sb = outlineBox(kb, p => p);
+        const what = kb.key.startsWith('none|') ? 'An engraving' : 'A shape';
+        if (Math.abs(sa[2] - sa[0] - (sb[2] - sb[0])) > 0.1 || Math.abs(sa[3] - sa[1] - (sb[3] - sb[1])) > 0.1) {
+          errors.push(`${what} inside ${describe(nb.el.key, nb.box)} is built differently in the two files and has a different size, so it cannot be scaled.`);
+          continue;
+        }
+        const d: Pt = [(sb[0] + sb[2] - sa[0] - sa[2]) / 2, (sb[1] + sb[3] - sa[1] - sa[3]) / 2];
+        pairs.push({ a: ka, b: kb, pa: kb.pts, pb: kb.pts, cmds: kb.cmds, map: ([x, y]) => [x - d[0], y - d[1]], part: nb.box });
+        notes.push(`${what} inside ${describe(nb.el.key, nb.box)} is drawn differently in the two files but has the same size, so the thick file's version is used and moves with the part.`);
+        continue;
+      }
       pairs.push({ a: ka, b: kb, ...al, part: nb.box });
       dev = Math.max(dev, maxDev(al));
     }
@@ -277,7 +290,13 @@ export function match(thin: Doc, thick: Doc): Match {
   if (left) errors.push(`${left} part(s) from the thin file have no counterpart in the thick file.`);
   pairs.sort((x, y) => order.get(x.b)! - order.get(y.b)!);
   worst.sort((x, y) => y.dev - x.dev);
-  return { pairs, worst, errors };
+  return { pairs, worst, errors, notes };
+}
+
+/** Box of a shape's sampled outline (true extents, not control points), after mapping. */
+function outlineBox(el: El, f: Map2): Box {
+  const ps = outline(el).map(f);
+  return [Math.min(...ps.map(p => p[0])), Math.min(...ps.map(p => p[1])), Math.max(...ps.map(p => p[0])), Math.max(...ps.map(p => p[1]))];
 }
 
 export function blend(m: Match, lam: number): El[] {

@@ -89,6 +89,7 @@ function refresh() {
         html += `<p class="good">${matched.pairs.length} shapes paired. ${ec.joints} edges match the material thickness in both files (joints).</p>`;
         html += report([
           ...(ec.joints ? [] : [{ level: 'warn', text: 'No joints found that scale with the thickness. Are the thicknesses filled in correctly?' } as const]),
+          ...matched.notes.map(text => ({ level: 'info', text }) as const),
           ...ec.issues,
         ]);
       }

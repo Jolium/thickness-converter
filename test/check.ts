@@ -53,6 +53,7 @@ let ms = performance.now();
 const m = match(thin, thick);
 console.log(`match: ${m.pairs.length} shapes paired in ${(performance.now() - ms).toFixed(0)} ms, errors: ${m.errors.length}`);
 m.errors.forEach(e => console.log('  ERROR', e));
+m.notes.forEach(n => console.log('  NOTE', n));
 const ec = edgeCheck(m, t1, t2);
 console.log(`edges = thickness in both files: ${ec.joints}; inconsistent: ${ec.issues.length}`);
 const counts = new Map<string, number>(); ec.issues.forEach(i => counts.set(i.text, (counts.get(i.text) ?? 0) + 1));
