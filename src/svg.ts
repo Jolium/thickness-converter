@@ -143,7 +143,7 @@ const SKIP = new Set(['defs', 'clipPath', 'mask', 'symbol', 'pattern', 'marker',
   'linearGradient', 'radialGradient', 'filter', 'script']);
 const CONTAINERS = new Set(['svg', 'g', 'a', 'switch']);
 const UNSUPPORTED = new Set(['text', 'use', 'image', 'foreignObject']);
-const STYLE_PROPS = ['stroke', 'fill', 'stroke-width'];
+const STYLE_PROPS = ['stroke', 'fill', 'fill-rule', 'stroke-width'];
 
 function lengthMm(v: string | undefined): number | null {
   const m = v?.trim().match(/^([-+]?[\d.]+(?:e[-+]?\d+)?)\s*(mm|cm|in|pt|pc|px)?$/i);
